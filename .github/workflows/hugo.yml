@@ -31,6 +31,16 @@ jobs:
       HUGO_ENVIRONMENT: production
       TZ: America/Denver
     steps:
+      # This repo uses SHA-256 object format (see README). actions/checkout
+      # runs a bare `git init` (SHA-1 default) when no .git exists, and the
+      # protocol-v2 fetch then dies: "mismatched algorithms: client sha1;
+      # server sha256". Pre-initializing as SHA-256 makes checkout reuse the
+      # existing repo (it only inits when .git is absent). Harmless on SHA-1
+      # repos only if object format matches the remote — remove this step if
+      # you recreate the repo as SHA-1.
+      - name: Pre-initialize as SHA-256 (checkout inherits existing .git)
+        run: git init --object-format=sha256 -q .
+
       - name: Install Hugo CLI
         run: |
           wget -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb \

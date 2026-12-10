@@ -134,6 +134,13 @@ manually via *workflow_dispatch*):
 
 Details that matter:
 
+- **SHA-256 repos:** this repo uses the SHA-256 object format
+  (`git rev-parse --show-object-format`). Actions supports it, but
+  `actions/checkout` bare-`git init`s a SHA-1 repo by default, and its
+  protocol-v2 fetch then fails with `mismatched algorithms: client sha1;
+  server sha256`. The workflow's first step pre-initializes the workspace
+  with `git init --object-format=sha256` so checkout reuses it. If you
+  recreate the repo as SHA-1, delete that step.
 - The workflow checks out with `fetch-depth: 0` so Hugo's `:git` date fallback
   works in CI — a shallow checkout would date every post the same day.
 - Hugo extended 0.123.7 is pinned; keep it in step with your local version.
