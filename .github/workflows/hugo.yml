@@ -32,14 +32,17 @@ jobs:
       TZ: America/Denver
     steps:
       # This repo uses SHA-256 object format (see README). actions/checkout
-      # runs a bare `git init` (SHA-1 default) when no .git exists, and the
-      # protocol-v2 fetch then dies: "mismatched algorithms: client sha1;
-      # server sha256". Pre-initializing as SHA-256 makes checkout reuse the
-      # existing repo (it only inits when .git is absent). Harmless on SHA-1
-      # repos only if object format matches the remote — remove this step if
-      # you recreate the repo as SHA-1.
+      # bare-`git init`s a SHA-1 repo (protocol-v2 fetch then dies:
+      # "mismatched algorithms: client sha1; server sha256"), and it WIPES
+      # the workspace first if the existing repo's fetch URL doesn't exactly
+      # match https://github.com/<owner>/<repo>. So pre-initialize as
+      # SHA-256 *with* that origin URL; checkout then reuses this repo.
+      # `clean: false` below skips its git clean/reset (which would fail on
+      # a repo with no HEAD yet). Remove both if recreated as SHA-1.
       - name: Pre-initialize as SHA-256 (checkout inherits existing .git)
-        run: git init --object-format=sha256 -q .
+        run: |
+          git init --object-format=sha256 -q .
+          git remote add origin "https://github.com/${{ github.repository }}"
 
       - name: Install Hugo CLI
         run: |
@@ -52,6 +55,9 @@ jobs:
           # Full history so Hugo's :git date fallback (last commit per file)
           # works in CI — a shallow checkout would date every post the same day.
           fetch-depth: 0
+          # Workspace holds only our pre-initialized SHA-256 .git (no HEAD yet);
+          # clean/reset would fail and trigger checkout's wipe-and-reinit.
+          clean: false
 
       - name: Setup Pages
         id: pages
